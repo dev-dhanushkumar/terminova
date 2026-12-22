@@ -32,11 +32,12 @@ cargo run -p terminova-phase0 --release
 - `Space` — Step to the next frame
 - `q` or `Esc` — Quit cleanly and restore the terminal
 
+### Phase 0 development stage 
+
+https://github.com/user-attachments/assets/1085a66d-7ed5-49b1-a79d-dfa99970549a
+
+
 
 ## Contributing
 
 Contributions, ideas, and feedback are welcome as the project progresses toward Phase 1. Feel free to open an issue or submit a pull request!
-
-## License
-
-Licensed under the [MIT License](LICENSE).

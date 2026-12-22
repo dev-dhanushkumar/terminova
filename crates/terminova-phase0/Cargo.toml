@@ -5,3 +5,5 @@ edition = "2024"
 
 [dependencies]
 image = { version = "0.25.0", default-features = false, features = ["png"]}
+base64 = "0.22"
+crossterm = "0.29"

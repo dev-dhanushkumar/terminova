@@ -1,4 +1,14 @@
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use crossterm::event::{Event, KeyCode, KeyEventKind};
+use crossterm::terminal::{
+    EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
+};
+
+use crossterm::{cursor, event, execute, queue};
 use image::{ImageBuffer, Rgba};
+use std::io::{self, Write};
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug)]
 enum Protocol {
@@ -52,14 +62,136 @@ fn make_frame(frame_idx: usize, width: u32, height: u32) -> ImageBuffer<Rgba<u8>
     img
 }
 
-fn main() {
-    let protocol = detect_protocol();
-    let frame = make_frame(0, 320, 180);
+// convert PNG to base64 conversion
+fn encode_png_base64(img: &ImageBuffer<Rgba<u8>, Vec<u8>>) -> io::Result<String> {
+    let mut png_bytes = Vec::new();
+    img.write_to(
+        &mut io::Cursor::new(&mut png_bytes),
+        image::ImageFormat::Png,
+    )
+    .map_err(io::Error::other)?;
+    Ok(BASE64.encode(png_bytes))
+}
 
-    println!(
-        "Welcome to Terminova - protocol: {:?}, frame: {}x{}",
-        protocol,
-        frame.width(),
-        frame.height()
-    );
+fn write_kitty_frames<W: Write>(
+    out: &mut W,
+    b64_png: &str,
+    _cols: u16,
+    rows: u16,
+) -> io::Result<()> {
+    let chunk_size = 4096;
+    let bytes = b64_png.as_bytes();
+    let total_chunks = bytes.len().div_ceil(chunk_size);
+
+    for (i, chunk) in bytes.chunks(chunk_size).enumerate() {
+        let more = if i + 1 < total_chunks { 1 } else { 0 };
+        let payload = std::str::from_utf8(chunk).unwrap_or("");
+        if i == 0 {
+            let _ = write!(
+                out,
+                "\x1b_Ga=T,f=100,i=1,p=1,c={},q=2,m={};{}\x1b\\",
+                rows.max(1),
+                more,
+                payload //std::str::from_utf8(chunk).unwrap_or("")
+            );
+        } else {
+            let _ = write!(out, "\x1b_Gm={};{}\x1b\\", more, payload);
+        }
+    }
+    Ok(())
+}
+
+fn cleanup_kitty<W: Write>(out: &mut W) -> io::Result<()> {
+    write!(out, "\x1b_Ga=d,d=I,i=1,q=2\x1b\\")
+}
+
+struct TerminalGuard;
+
+impl TerminalGuard {
+    fn enter() -> io::Result<Self> {
+        enable_raw_mode()?;
+        execute!(io::stdout(), EnterAlternateScreen, cursor::Hide)?;
+        Ok(Self)
+    }
+}
+
+impl Drop for TerminalGuard {
+    fn drop(&mut self) {
+        let mut out = io::stdout();
+        let _ = cleanup_kitty(&mut out);
+        let _ = execute!(out, cursor::Show, LeaveAlternateScreen);
+        let _ = disable_raw_mode();
+    }
+}
+
+fn main() -> io::Result<()> {
+    let protocol = detect_protocol();
+    if matches!(protocol, Protocol::Unsupported) {
+        eprintln!(
+            "Terminova Phase 0: Kitty graphics protocol not detected in environment.\n\
+             Run inside Kitty (or extend `detect_protocol()` to add Sixel/iTerm2 backends)."
+        );
+        return Ok(());
+    }
+
+    let _guard = TerminalGuard::enter()?;
+
+    // Pre-encode 4 frames once to verify frames pacing without allocation jitter
+    let frames: Vec<String> = (0..4)
+        .map(|i| {
+            let img = make_frame(i, 160, 160);
+            encode_png_base64(&img)
+        })
+        .collect::<io::Result<_>>()?;
+
+    let mut frame_idx = 0usize;
+    let frame_interval = Duration::from_millis(250);
+    let mut last_tick = Instant::now();
+    let mut need_redraw = true;
+
+    loop {
+        if event::poll(Duration::from_millis(16))? {
+            match event::read()? {
+                Event::Key(key) if key.kind == KeyEventKind::Press => match key.code {
+                    KeyCode::Char('q') | KeyCode::Esc => break,
+                    KeyCode::Char(' ') => {
+                        frame_idx = (frame_idx + 1) % frames.len();
+                        need_redraw = true;
+                    }
+                    _ => {}
+                },
+                Event::Resize(_, _) => {
+                    need_redraw = true;
+                }
+                _ => {}
+            }
+        }
+
+        if last_tick.elapsed() >= frame_interval {
+            last_tick = Instant::now();
+            frame_idx = (frame_idx + 1) % frames.len();
+            need_redraw = true;
+        }
+
+        if need_redraw {
+            let (cols, rows) = crossterm::terminal::size()?;
+            let view_cols = cols.saturating_sub(4).clamp(12, 48);
+            let view_rows = rows.saturating_sub(6).clamp(6, 24);
+
+            let mut out = io::stdout();
+            queue!(out, cursor::MoveTo(2, 1))?;
+            let _ = write!(
+                out,
+                "Terminova Phase 0 | frame {}/{} | Space: step | q/Esc: quit",
+                frame_idx + 1,
+                frames.len()
+            );
+            queue!(out, cursor::MoveTo(2, 3))?;
+            write_kitty_frames(&mut out, &frames[frame_idx], view_cols, view_rows)?;
+            out.flush()?;
+            need_redraw = false;
+        }
+    }
+
+    Ok(())
 }
