@@ -69,7 +69,7 @@ fn encode_png_base64(img: &ImageBuffer<Rgba<u8>, Vec<u8>>) -> io::Result<String>
         &mut io::Cursor::new(&mut png_bytes),
         image::ImageFormat::Png,
     )
-    .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
+    .map_err(io::Error::other)?;
     Ok(BASE64.encode(png_bytes))
 }
 
@@ -81,7 +81,7 @@ fn write_kitty_frames<W: Write>(
 ) -> io::Result<()> {
     let chunk_size = 4096;
     let bytes = b64_png.as_bytes();
-    let total_chunks = (bytes.len() + chunk_size - 1) / chunk_size;
+    let total_chunks = bytes.len().div_ceil(chunk_size);
 
     for (i, chunk) in bytes.chunks(chunk_size).enumerate() {
         let more = if i + 1 < total_chunks { 1 } else { 0 };
