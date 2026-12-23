@@ -1,3 +1,3 @@
-fn main() {
+fn add() {
     println!("Hello, world!");
 }
