@@ -7,4 +7,4 @@ edition = "2024"
 
 [workspace]
 resolver = "2"
-members = ["crates/terminova-phase0"]
+members = ["crates/terminova-phase0", "crates/terminova-render"]
