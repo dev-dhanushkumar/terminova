@@ -1,3 +1,5 @@
+# Terminova
+
 An open-source Rust terminal pet that renders a **3D anime character** (no ASCII/2D character art) directly inside compatible terminal emulators using terminal graphics protocols.
 
 ## Project Status & Roadmap
@@ -57,7 +59,14 @@ cargo run -p terminova --release
 
 ### Phase 1 — Headless `wgpu` 3D Toon Renderer
 
-*(Add your Phase 1 demo video or screenshot link here before merging your PR)*
+#### Duck 3D Rendering:
+
+https://github.com/user-attachments/assets/0d3b291e-2a84-4938-a789-c61a20fd9f1f
+
+#### Anime Character Rendering:
+
+https://github.com/user-attachments/assets/1d01677d-23bb-4875-bc0f-4a0182ebe62f
+
 
 ### Phase 0 development stage 
 
