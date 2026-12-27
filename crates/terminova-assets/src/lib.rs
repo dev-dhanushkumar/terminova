@@ -16,13 +16,16 @@ pub fn load_glb(path: impl AsRef<Path>) -> Result<MeshData, String> {
     let mut indices = Vec::new();
 
     if let Some(scene) = doc.default_scene().or_else(|| doc.scenes().next()) {
-        for node in scene.nodes() {}
+        for node in scene.nodes() {
+            visit_node(&node, Mat4::IDENTITY, &buffers, &mut vertices, &mut indices);
+        }
     }
 
     if vertices.is_empty() {
         return Err("glTF file contained no renderable mesh primitives".into());
     }
 
+    normalize_mesh(&mut vertices);
     Ok(MeshData { vertices, indices })
 }
 
@@ -92,4 +95,113 @@ fn visit_node(
     for child in node.children() {
         visit_node(&child, world, buffers, out_vertices, out_indices);
     }
+}
+
+// Centers the mesh at (0,0,0) and scales it so its largest dimensions fits neatly in view
+fn normalize_mesh(verices: &mut [Vertex]) {
+    let mut min = Vec3::splat(f32::INFINITY);
+    let mut max = Vec3::splat(f32::NEG_INFINITY);
+
+    for v in verices.iter() {
+        let p = Vec3::from(v.position);
+        min = min.min(p);
+        max = max.max(p);
+    }
+
+    let center = (min + max) * 0.5;
+    let extent = (max - min).max_element().max(1e-5);
+    let scale = 1.6 / extent;
+
+    for v in verices.iter_mut() {
+        let p = (Vec3::from(v.position) - center) * scale;
+        v.position = p.to_array();
+    }
+}
+
+// Build-in colored 3D cube so you can test the toon renderer before adding a `.glb` file
+pub fn test_cube() -> MeshData {
+    let faces: [([f32; 3], [f32; 3], [[f32; 3]; 4]); 6] = [
+        // Front (+Z)
+        (
+            [0.0, 0.0, 1.0],
+            [0.45, 0.82, 1.0],
+            [
+                [-0.5, -0.5, 0.5],
+                [0.5, -0.5, 0.5],
+                [0.5, 0.5, 0.5],
+                [0.5, 0.5, -0.5],
+            ],
+        ),
+        // Back (-Z)
+        (
+            [0.0, 0.0, -1.0],
+            [1.0, 0.55, 0.72],
+            [
+                [0.5, -0.5, -0.5],
+                [-0.5, -0.5, -0.5],
+                [-0.5, 0.5, -0.5],
+                [0.5, 0.5, -0.5],
+            ],
+        ),
+        // Right (+X)
+        (
+            [1.0, 0.0, 0.0],
+            [1.0, 0.80, 0.45],
+            [
+                [0.5, -0.5, 0.5],
+                [0.5, -0.5, -0.5],
+                [0.5, 0.5, -0.5],
+                [0.5, 0.5, 0.5],
+            ],
+        ),
+        // Left (-X)
+        (
+            [-1.0, 0.0, 0.0],
+            [1.0, 0.80, 0.45],
+            [
+                [-0.5, -0.5, 0.5],
+                [-0.5, -0.5, 0.5],
+                [-0.5, 0.5, 0.5],
+                [-0.5, 0.5, -0.5],
+            ],
+        ),
+        // Top (+Y)
+        (
+            [0.0, 1.0, 0.0],
+            [0.75, 0.65, 1.0],
+            [
+                [-0.5, 0.5, 0.5],
+                [0.5, 0.5, 0.5],
+                [0.5, 0.5, -0.5],
+                [-0.5, 0.5, -0.5],
+            ],
+        ),
+        // Bottom (-Y)
+        (
+            [0.0, -1.0, 0.0],
+            [0.35, 0.45, 0.65],
+            [
+                [-0.5, -0.5, -0.5],
+                [0.5, -0.5, -0.5],
+                [0.5, -0.5, 0.5],
+                [-0.5, -0.5, 0.5],
+            ],
+        ),
+    ];
+
+    let mut vertices = Vec::with_capacity(24);
+    let mut indices = Vec::with_capacity(36);
+
+    for (normal, color, corners) in faces {
+        let base = vertices.len() as u32;
+        for position in corners {
+            vertices.push(Vertex {
+                position,
+                normal,
+                color,
+            });
+        }
+        indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+    return MeshData { vertices, indices };
 }
