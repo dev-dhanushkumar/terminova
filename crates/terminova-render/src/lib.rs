@@ -131,7 +131,7 @@ impl HeadlessRenderer {
             }),
             primitive: wgpu::PrimitiveState {
                 topology: wgpu::PrimitiveTopology::TriangleList,
-                cull_mode: Some(wgpu::Face::Back),
+                cull_mode: None,
                 ..Default::default()
             },
             depth_stencil: Some(wgpu::DepthStencilState {
@@ -214,7 +214,7 @@ impl HeadlessRenderer {
             distance * 0.35,
             yaw_radians.cos() * distance,
         );
-        let view = Mat4::look_to_rh(eye, Vec3::ZERO, Vec3::Y);
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y);
         let proj = Mat4::perspective_rh(
             45.0_f32.to_radians(),
             self.width as f32 / self.height as f32,
