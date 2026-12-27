@@ -7,6 +7,8 @@ pub struct MeshData {
     pub indices: Vec<u32>,
 }
 
+type CubeFace = ([f32; 3], [f32; 3], [[f32; 3]; 4]);
+
 // Load a `.glb` file into a singlr centered, unit-scaled mesh
 pub fn load_glb(path: impl AsRef<Path>) -> Result<MeshData, String> {
     let (doc, buffers, _images) =
@@ -120,7 +122,7 @@ fn normalize_mesh(verices: &mut [Vertex]) {
 
 // Build-in colored 3D cube so you can test the toon renderer before adding a `.glb` file
 pub fn test_cube() -> MeshData {
-    let faces: [([f32; 3], [f32; 3], [[f32; 3]; 4]); 6] = [
+    let faces: [CubeFace; 6] = [
         // Front (+Z)
         (
             [0.0, 0.0, 1.0],
@@ -203,5 +205,5 @@ pub fn test_cube() -> MeshData {
         }
         indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
-    return MeshData { vertices, indices };
+    MeshData { vertices, indices }
 }
