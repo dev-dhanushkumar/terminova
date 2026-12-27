@@ -1,0 +1,11 @@
+[package]
+name = "terminova"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+base64 = "0.22"
+crossterm = "0.29"
+image = { version = "0.25", default-features = false, features = ["png"] }
+terminova-assets = { path = "../terminova-assets" }
+terminova-render = { path = "../terminova-render" }
