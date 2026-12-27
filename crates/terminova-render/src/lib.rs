@@ -66,7 +66,7 @@ impl HeadlessRenderer {
                 apply_limit_buckets: false,
             })
             .await
-            .map_err(|e| format!("No compatable GPU adapter found: {e}"))?;
+            .map_err(|e| format!("No compatible GPU adapter found: {e}"))?
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor::default())
             .await
