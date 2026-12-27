@@ -53,6 +53,9 @@ pub struct HeadlessRenderer {
 
 impl HeadlessRenderer {
     pub fn new(width: u32, height: u32) -> Result<Self, String> {
+        if width == 0 || height == 0 {
+            return Err("Renderer dimensions must be non-zero".into());
+        }
         pollster::block_on(Self::new_async(width, height))
     }
 
