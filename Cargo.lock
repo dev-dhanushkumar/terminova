@@ -1173,6 +1173,7 @@ dependencies = [
  "crossterm",
  "image",
  "terminova-assets",
+ "terminova-core",
  "terminova-render",
 ]
 

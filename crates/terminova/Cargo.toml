@@ -9,3 +9,4 @@ crossterm = "0.29"
 image = { version = "0.25", default-features = false, features = ["png"] }
 terminova-assets = { path = "../terminova-assets" }
 terminova-render = { path = "../terminova-render" }
+terminova-core = { path = "../terminova-core"}

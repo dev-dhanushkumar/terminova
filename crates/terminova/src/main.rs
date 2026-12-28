@@ -11,6 +11,8 @@ use crossterm::terminal::{
 use crossterm::{event, execute, queue};
 use image::{ImageBuffer, Rgba};
 
+use terminova_core::{Pet, PetState};
+
 use base64::engine::general_purpose::STANDARD as BASE64;
 use terminova_assets::{load_glb, test_cube};
 use terminova_render::HeadlessRenderer;
@@ -102,9 +104,10 @@ fn main() -> io::Result<()> {
     let renderer = HeadlessRenderer::new(256, 256).map_err(io::Error::other)?;
     let _guard = TerminalGuard::enter()?;
 
+    let mut pet = Pet::new();
     let mut yaw: f32 = 0.0;
     let mut distance: f32 = 2.8;
-    let mut auto_spin = true;
+    let mut auto_spin = false;
     let mut last_tick = Instant::now();
     let frame_interval = Duration::from_millis(33); // ~30 FPS 
     let mut need_redraw = true;
@@ -114,6 +117,26 @@ fn main() -> io::Result<()> {
             match event::read()? {
                 Event::Key(key) if key.kind == KeyEventKind::Press => match key.code {
                     KeyCode::Char('q') | KeyCode::Esc => break,
+                    KeyCode::Char('1') => {
+                        pet.set_state(PetState::Idle);
+                        need_redraw = true;
+                    }
+                    KeyCode::Char('2') => {
+                        pet.set_state(PetState::Walk);
+                        need_redraw = true;
+                    }
+                    KeyCode::Char('3') => {
+                        pet.set_state(PetState::Walk);
+                        need_redraw = true;
+                    }
+                    KeyCode::Char('4') => {
+                        pet.set_state(PetState::Sleep);
+                        need_redraw = true;
+                    }
+                    KeyCode::Char('t') => {
+                        pet.toggle_auto();
+                        need_redraw = true;
+                    }
                     KeyCode::Char(' ') => {
                         auto_spin = !auto_spin;
                         need_redraw = true;
@@ -130,7 +153,6 @@ fn main() -> io::Result<()> {
                     }
                     KeyCode::Char('w') | KeyCode::Up | KeyCode::Char('+') => {
                         distance = (distance - 0.2).clamp(1.2, 8.0);
-                        need_redraw = true;
                     }
                     KeyCode::Char('s') | KeyCode::Down | KeyCode::Char('-') => {
                         distance = (distance + 0.2).clamp(1.2, 8.0);
@@ -143,25 +165,49 @@ fn main() -> io::Result<()> {
             }
         }
 
-        if auto_spin && last_tick.elapsed() >= frame_interval {
+        // if auto_spin && last_tick.elapsed() >= frame_interval {
+        //     last_tick = Instant::now();
+        //     yaw += 0.06;
+        //     need_redraw = true;
+        // }
+        //
+
+        let elapsed = last_tick.elapsed();
+        if elapsed >= frame_interval {
             last_tick = Instant::now();
-            yaw += 0.06;
+            pet.update(elapsed.as_secs_f32());
+            if auto_spin {
+                yaw += 0.04;
+            }
             need_redraw = true;
         }
 
         if need_redraw {
-            let img = renderer.render_mesh(&mesh.vertices, &mesh.indices, yaw, distance);
+            let img = renderer.render_mesh(
+                &mesh.vertices,
+                &mesh.indices,
+                pet.model_matrix(),
+                yaw,
+                distance,
+            );
             let b64 = encode_png_base64(&img)?;
 
             let (_cols, rows) = crossterm::terminal::size()?;
             let view_rows = rows.saturating_sub(5).clamp(8, 28);
+            let mode = if pet.auto_behaviour() {
+                "Auto"
+            } else {
+                "Manual"
+            };
 
             let mut out = io::stdout();
             queue!(out, cursor::MoveTo(2, 1), Clear(ClearType::CurrentLine))?;
             write!(
                 out,
-                "Terminova Phase 1 | {} | A/D: orbit | W/S: zoom ({:.1}) | Space: spin | q: quit",
-                label, distance
+                "Terminova | {} | {} ({}) | 1-4: Idle/Walk/Jump/Sleep | T: auto | A/D: orbit | q: quit",
+                label,
+                pet.state(),
+                mode
             )?;
 
             queue!(out, cursor::MoveTo(2, 3))?;

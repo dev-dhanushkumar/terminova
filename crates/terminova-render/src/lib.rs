@@ -209,6 +209,7 @@ impl HeadlessRenderer {
         &self,
         vertices: &[Vertex],
         indices: &[u32],
+        model: Mat4,
         yaw_radians: f32,
         distance: f32,
     ) -> ImageBuffer<Rgba<u8>, Vec<u8>> {
@@ -227,7 +228,7 @@ impl HeadlessRenderer {
 
         let uniform = CameraUniform {
             view_proj: (proj * view).to_cols_array_2d(),
-            model: Mat4::IDENTITY.to_cols_array_2d(),
+            model: model.to_cols_array_2d(),
             camera_pos: Vec4::from((eye, 1.0)).to_array(),
             light_dir: Vec4::new(0.6, 1.0, 0.8, 0.0).to_array(),
         };
