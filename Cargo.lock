@@ -1186,6 +1186,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "terminova-core"
+version = "0.1.0"
+dependencies = [
+ "glam",
+]
+
+[[package]]
 name = "terminova-phase0"
 version = "0.1.0"
 dependencies = [
