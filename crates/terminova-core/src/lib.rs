@@ -161,3 +161,40 @@ impl Pet {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jump_return_to_idle_when_finished() {
+        let mut pet = Pet::new();
+        pet.set_state(PetState::Jump);
+        for _ in 0..10 {
+            pet.update(0.1);
+        }
+        assert_eq!(pet.state(), PetState::Idle);
+    }
+
+    #[test]
+    fn walk_stays_within_bounds() {
+        let mut pet = Pet::new();
+        pet.toggle_auto();
+        pet.set_state(PetState::Walk);
+        for _ in 0..100 {
+            pet.update(0.1);
+            let x = pet.model_matrix().w_axis.x;
+            assert!(x.abs() <= Pet::WALK_BOUNDS + 1e-4);
+        }
+    }
+
+    #[test]
+    fn auto_behaviour_transitions_from_idle() {
+        let mut pet = Pet::new();
+        assert_eq!(pet.state(), PetState::Idle);
+        for _ in 0..40 {
+            pet.update(0.1);
+        }
+        assert_ne!(pet.state(), PetState::Idle);
+    }
+}
